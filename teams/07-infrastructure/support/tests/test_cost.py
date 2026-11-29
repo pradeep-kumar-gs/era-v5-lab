@@ -1,4 +1,5 @@
 """Cost checks. Run: python -m pytest -q support/tests/test_cost.py"""
+import math
 import json
 import os
 import sys
@@ -21,3 +22,16 @@ def test_young_and_waste():
     assert round(cost_model.young(60, 775 * 60) / 60) == 39          # Session 15 worked example: 39 min
     w = cost_model.waste_share(1800, 1, 300, 600 * 3600)
     assert 0 < w < 0.01
+
+
+def test_data_capacity_shards_storage_and_cost():
+    from cost.data_capacity import capacity
+    r = capacity(2 ** 26 * 10 + 1, core_tok_s=1e5, node_tok_s=1e6, nodes=2, run_days=1, price=10)
+    assert r["shards"] == 11                                    # a partial shard still counts
+    assert r["stored_TB"] == (2 ** 26 * 10 + 1) * 4 / 1e12      # uint32
+    assert r["shard_MiB"] == 256
+    assert abs(r["node_h_per_M"] - 1e6 / 1e6 / 3600) < 1e-12    # 2 nodes: half the hours each, same node-hours
+    assert abs(r["price_per_M"] - 10 * r["node_h_per_M"]) < 1e-12
+    assert r["need_nodes"] == math.ceil(20e12 / 86400 / 1e6)
+    slow = capacity(1e12, 1e5, 1e6, restarts_per_day=24 / 0.117)  # one node-hour lost per run hour doubles it
+    assert abs(slow["node_h_per_M"] - 2 * 1e6 / 1e6 / 3600) < 1e-12
