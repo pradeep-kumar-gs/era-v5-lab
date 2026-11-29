@@ -35,3 +35,5 @@ def test_data_capacity_shards_storage_and_cost():
     assert r["need_nodes"] == math.ceil(20e12 / 86400 / 1e6)
     slow = capacity(1e12, 1e5, 1e6, restarts_per_day=24 / 0.117)  # one node-hour lost per run hour doubles it
     assert abs(slow["node_h_per_M"] - 2 * 1e6 / 1e6 / 3600) < 1e-12
+    assert abs(r["prep_core_h_per_M"] - 1e6 / 1e5 / 3600) < 1e-12   # data prep: core-hours per 1M tokens
+    assert r["burst_GiB_per_node"] == 2 and r["local_GiB_per_node"] == 4  # 8 ranks x 256 MiB, current + next
