@@ -15,6 +15,7 @@ jobs:
         working-directory: teams/07-infrastructure
     env:
       CUDA_VISIBLE_DEVICES: ""
+      KRONECKER_TOKEN: ${{ secrets.KRONECKER_TOKEN }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -25,6 +26,9 @@ jobs:
           pip install "torch==${{ matrix.torch }}" --index-url https://download.pytorch.org/whl/cpu
           pip install numpy pyyaml pytest safetensors boto3 "moto[server]" deepspeed
           python -c "import torch, moto; print('torch', torch.__version__, 'moto', moto.__version__)"
+      - name: Install kronecker-embeddings (private; needs a read-only token in secret KRONECKER_TOKEN)
+        if: ${{ env.KRONECKER_TOKEN != '' }}
+        run: pip install "git+https://x-access-token:${KRONECKER_TOKEN}@github.com/theschoolofai/kronecker-embeddings"
       - name: ZeRO-1 + LogicalView, folder and moto S3 (the test clones the review repo and starts moto)
         run: python -m pytest -v -rs ckpt/test_zero1_view.py
       - name: Full checkpoint suite on moto S3
